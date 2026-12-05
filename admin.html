@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin - BLACK MAJORKA</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#050505;color:#eee;font:16px/1.4 system-ui,sans-serif;padding:16px;max-width:760px;margin:auto}
+h1{font-size:26px;margin:8px 0 16px}h2{font-size:18px;margin:26px 0 10px;border-left:4px solid #f00;padding-left:8px}
+input,textarea{width:100%;background:#121212;color:#fff;border:1px solid #333;padding:10px;font:inherit;border-radius:6px}
+label{display:block;font-size:13px;color:#aaa;margin:8px 0 3px}
+.card{background:#121212;border:1px solid #2a2a2a;border-radius:8px;padding:12px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{background:#d00;color:#fff;border:0;border-radius:6px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:#333}button.s{padding:6px 10px;font-size:13px}
+.bar{position:sticky;bottom:0;background:#050505;padding:12px 0;display:flex;gap:10px;align-items:center}
+.th{display:flex;gap:8px;align-items:center;margin-bottom:8px}.th img{width:90px;height:56px;object-fit:cover;border-radius:4px;background:#000}
+#login{max-width:340px;margin:20vh auto;text-align:center}#login input{margin:12px 0}
+</style>
+</head>
+<body>
+<div id="login"><h1>BLACK MAJORKA · Admin</h1><input id="code" type="password" placeholder="Kodi"><button id="go" style="width:100%">Hyr</button><p id="err" style="color:#f66;margin-top:10px"></p></div>
+<div id="app" hidden>
+<h1>Paneli i BLACK MAJORKA</h1>
+<h2>Të përgjithshme</h2>
+<div class="card">
+<label>Emri</label><input data-k="name">
+<label>Slogani</label><input data-k="tagline">
+<label>EST (viti)</label><input data-k="est">
+<label>Teksti i butonit në krye</label><input data-k="heroBtn">
+<label>Etiketa e TikTok-ut</label><input data-k="tiktokLabel">
+<label>TikTok (pa @, emri te faqja çon aty)</label><input data-k="tiktok">
+<label>Logo kryesore</label><div class="th"><img id="logoimg" alt=""><input type="file" accept="image/*" data-up="logo"></div>
+<label>Teksti i poshtëm</label><input data-k="footer">
+</div>
+<h2>Të dhënat e profilit</h2><div id="facts"></div><button class="g" id="addf">+ Shto rresht</button>
+<h2>Garazhet (foto)</h2>
+<div class="card"><label>Titulli i seksionit</label><input data-k="garageTitle"></div>
+<div id="gallery"></div>
+<div class="card"><label>Shto foto nga telefoni</label><input type="file" accept="image/*" id="galfile" multiple></div>
+<h2>Clan</h2>
+<div class="card"><label>Titulli i seksionit</label><input data-k="clanTitle">
+<label>Emri i clanit</label><input data-k="clanName"><label>Pozita</label><input data-k="clanRole">
+<label>Logo e clanit</label><div class="th"><img id="clanimg" alt=""><input type="file" accept="image/*" data-up="clanLogo"></div></div>
+<h2>Muzika e faqes</h2>
+<div class="card"><label>Titulli</label><input id="mt">
+<label>Linku (ose ngarko mp3 më poshtë)</label><input id="mu" placeholder="/music.mp3 ose https://...mp3">
+<label>Ngarko mp3 (maks ~4 MB)</label><input type="file" accept="audio/*" id="mf">
+<div class="th" style="margin-top:8px"><audio id="mp" controls style="width:100%"></audio><button class="g s" id="mx">Hiqe</button></div></div>
+<div class="bar"><button id="save">Ruaj ndryshimet</button><span id="st"></span></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);let D,code=sessionStorage.bmc||'';
+const H=()=>({'content-type':'application/json','x-admin-code':code});
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function login(c){const r=await fetch('/api/login',{method:'POST',headers:{'x-admin-code':c}});
+ if(!r.ok){$('#err').textContent='Kodi gabim';sessionStorage.removeItem('bmc');return}
+ code=c;sessionStorage.bmc=c;$('#login').hidden=true;$('#app').hidden=false;
+ D=await (await fetch('/api/data')).json();D.heroBtn??='HAP PROFILIN';D.tiktokLabel??='TIKTOK';draw();}
+$('#go').onclick=()=>login($('#code').value.trim());
+$('#code').onkeydown=ev=>{if(ev.key==='Enter')$('#go').click()};
+if(code)login(code);
+function draw(){
+ document.querySelectorAll('[data-k]').forEach(i=>i.value=D[i.dataset.k]||'');
+ $('#logoimg').src=D.logo;$('#clanimg').src=D.clanLogo;
+ const M=D.music||{};$('#mt').value=M.title||'';$('#mu').value=M.url||'';$('#mp').src=M.url||'';
+ $('#facts').innerHTML=D.facts.map((f,i)=>`<div class="card row" data-i="${i}"><div><label>Titulli</label><input data-f="k" value="${e(f.k)}"></div><div><label>Vlera</label><input data-f="v" value="${e(f.v)}"></div><button class="s" data-fd style="grid-column:1/-1">Fshij</button></div>`).join('');
+ $('#gallery').innerHTML=D.gallery.map((u,i)=>`<div class="card th" data-g="${i}"><img src="${e(u)}" alt=""><input value="${e(u)}" data-gu><button class="g s" data-gu2="up">↑</button><button class="s" data-gd>✕</button></div>`).join('');
+}
+function collect(){
+ document.querySelectorAll('[data-k]').forEach(i=>D[i.dataset.k]=i.value);
+ D.music={title:$('#mt').value.trim(),url:$('#mu').value.trim()};
+ D.facts=[...document.querySelectorAll('#facts .card')].map(c=>({k:c.querySelector('[data-f=k]').value,v:c.querySelector('[data-f=v]').value}));
+ D.gallery=[...document.querySelectorAll('[data-gu]')].map(i=>i.value.trim()).filter(Boolean);
+}
+$('#addf').onclick=()=>{collect();D.facts.push({k:'',v:''});draw()};
+$('#facts').onclick=ev=>{if(ev.target.dataset.fd!==undefined){collect();D.facts.splice(+ev.target.closest('.card').dataset.i,1);draw()}};
+$('#gallery').onclick=ev=>{const c=ev.target.closest('.card');if(!c)return;const i=+c.dataset.g;
+ if(ev.target.dataset.gd!==undefined){collect();D.gallery.splice(i,1);draw()}
+ if(ev.target.dataset.gu2&&i>0){collect();[D.gallery[i-1],D.gallery[i]]=[D.gallery[i],D.gallery[i-1]];draw()}};
+function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+ const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)})}
+async function up(data){const r=await fetch('/api/upload',{method:'POST',headers:H(),body:JSON.stringify({data})});
+ if(!r.ok)throw 0;return (await r.json()).url}
+$('#galfile').onchange=async ev=>{collect();$('#st').textContent='Po ngarkohet...';
+ try{for(const f of ev.target.files)D.gallery.push(await up(await shrink(f)));$('#st').textContent='U ngarkua. Shtyp Ruaj.'}catch(_){$('#st').textContent='Ngarkimi dështoi'}
+ draw();ev.target.value=''};
+document.querySelectorAll('[data-up]').forEach(i=>i.onchange=async ev=>{collect();$('#st').textContent='Po ngarkohet...';
+ try{D[i.dataset.up]=await up(await shrink(ev.target.files[0]));$('#st').textContent='U ngarkua. Shtyp Ruaj.'}catch(_){$('#st').textContent='Ngarkimi dështoi'}draw()});
+$('#mf').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
+ if(f.size>4.2e6){$('#st').textContent='Skedari është shumë i madh (maks ~4 MB). Përdor link.';return}
+ collect();$('#st').textContent='Po ngarkohet muzika...';
+ try{const data=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
+ D.music.url=await up(data);if(!D.music.title)D.music.title=f.name.replace(/\.[^.]+$/,'');$('#st').textContent='U ngarkua. Shtyp Ruaj.'}
+ catch(_){$('#st').textContent='Ngarkimi dështoi'}draw();ev.target.value=''};
+$('#mx').onclick=()=>{collect();D.music={url:'',title:''};draw()};
+$('#save').onclick=async()=>{collect();const r=await fetch('/api/data',{method:'POST',headers:H(),body:JSON.stringify(D)});
+ $('#st').textContent=r.ok?'U ruajt ✓':'Gabim gjatë ruajtjes'};
+</script>
+</body>
+</html>
